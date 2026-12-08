@@ -88,6 +88,7 @@ static const xua_config_t app_config = {
         .high_speed = !APP_UAC1,
         .uac1 = APP_UAC1,
         .out_prefill_pkts = 2,
+        .out_max_pkts = 6,                      /* Bound OUT latency if the audio side stalls */
         .in_start_pkts = 2,
         .in_max_pkts = 4,
         .max_pkt_bytes_out = MAX_PKT_OUT,
