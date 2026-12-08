@@ -27,6 +27,9 @@ set(APP_COMPILER_FLAGS_2AMi2o2_lite ${APP_FLAGS} -DAPP_SINGLE_THREAD_BUFFER=1)
 # go to the codec, 3-10 are carried end to end. High-speed only.
 set(APP_COMPILER_FLAGS_10AMi10o10 ${APP_FLAGS} -DAPP_USB_CHANS=10)
 
+# USB Audio Class 1.0 (full-speed), 2 in / 2 out, 44.1/48kHz
+set(APP_COMPILER_FLAGS_1AMi2o2 ${APP_FLAGS} -DAPP_UAC1=1)
+
 set(APP_INCLUDES src)
 set(XMOS_SANDBOX_DIR ${CMAKE_CURRENT_LIST_DIR}/../..)
 

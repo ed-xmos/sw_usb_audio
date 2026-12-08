@@ -20,10 +20,16 @@
 #include "xua_audiohub.h"
 #include "xua_usb_device.h"
 #include "xua_uac2_function.h"
+#include "xua_uac1_function.h"
 #include "xua_dfu_function.h"
 #include "xua_ep0.h"
 #include "xk_evk_xu316/board.h"
 #include "app.h"
+
+/* APP_UAC1: USB Audio Class 1.0, full-speed, 44.1/48kHz (else UAC2) */
+#ifndef APP_UAC1
+#define APP_UAC1                    (0)
+#endif
 
 #ifndef APP_SINGLE_THREAD_BUFFER
 #define APP_SINGLE_THREAD_BUFFER    (0)
@@ -39,7 +45,9 @@
 #endif
 #define CHANS_OUT       APP_USB_CHANS
 #define CHANS_IN        APP_USB_CHANS
-#if APP_SINGLE_THREAD_BUFFER
+#if APP_UAC1
+#define MAX_RATE        (48000)     /* UAC1 is full-speed only */
+#elif APP_SINGLE_THREAD_BUFFER
 #define MAX_RATE        (96000)     /* Single-thread buffer keeps up to 96kHz on this board */
 #else
 #define MAX_RATE        (192000)
@@ -77,7 +85,8 @@ static const xua_config_t app_config = {
         .chans_in = CHANS_IN,
         .sync_mode = XUA_SYNC_ASYNC,
         .feedback_source = XUA_FEEDBACK_FRAME_TIMING,   /* No MCLK on tile 0 on this board */
-        .high_speed = true,
+        .high_speed = !APP_UAC1,
+        .uac1 = APP_UAC1,
         .out_prefill_pkts = 2,
         .in_start_pkts = 2,
         .in_max_pkts = 4,
@@ -113,6 +122,7 @@ static const xua_config_t app_config = {
                        "Digital 6", "Digital 7", "Digital 8", "Digital 9", "Digital 10"}
 _Static_assert(APP_USB_CHANS <= 10, "Extend CHANNEL_NAMES");
 
+#if !APP_UAC1
 static const xua_uac2_config_t uac2_config = {
     .out = {
         .chans = CHANS_OUT,
@@ -148,14 +158,53 @@ static const xua_uac2_config_t uac2_config = {
     .vol_max = 0x0000,                          /* 0 dB */
     .vol_res = 0x0100,                          /* 1 dB */
 };
+#endif
 
 #define VID                 (0x20B1)
-#define PID                 (0x0018)
-#define PID_DFU             (0xD018)
+#define PID                 (APP_UAC1 ? 0x0019 : 0x0018)
+#define PID_DFU             (APP_UAC1 ? 0xD019 : 0xD018)
 #define DFU_WINUSB_GUID     "{89C14132-D389-4FF7-944E-2E33379BB59D}"
 #define MSOS_VENDOR_CODE    (0x20)
 
+#if APP_UAC1
+/* UAC1 variant: full-speed, 3-byte samples, discrete rates */
+static const xua_uac1_config_t uac1_config = {
+    .out = {
+        .chans = CHANS_OUT,
+        .n_formats = 1,
+        .formats = {{3, 24}},
+        .channel_config = 0x3,
+        .terminal_type = 0x0301,                /* Speaker */
+        .volume = true,
+        .interface_name = "XMOS xCORE UA new (UAC1)",
+        .terminal_name = "XMOS xCORE UA new (UAC1)",
+        .channel_names = CHANNEL_NAMES,
+    },
+    .in = {
+        .chans = CHANS_IN,
+        .n_formats = 1,
+        .formats = {{3, 24}},
+        .channel_config = 0x3,
+        .terminal_type = 0x0201,                /* Microphone */
+        .volume = true,
+        .interface_name = "XMOS xCORE UA new (UAC1)",
+        .terminal_name = "XMOS xCORE UA new (UAC1)",
+        .channel_names = CHANNEL_NAMES,
+    },
+    .min_rate = 44100,
+    .max_rate = 48000,
+    .default_rate = 48000,
+    .async = true,
+    .feedback_ep = true,
+    .function_name = "XMOS xCORE UA new (UAC1)",
+    .vol_min = 0x8100,
+    .vol_max = 0x0000,
+    .vol_res = 0x0100,
+};
+static xua_uac1_function_t audio;
+#else
 static xua_uac2_function_t audio;
+#endif
 static xua_dfu_function_t dfu_runtime;      /* Alongside audio in normal operation */
 static xua_dfu_function_t dfu_mode;         /* On its own once in DFU mode */
 
@@ -166,7 +215,7 @@ static const xua_usb_device_config_t runtime_device = {
     .vid = VID, .pid = PID, .bcd_device = 0x0100,
     .manufacturer = "XMOS", .product = "XMOS xCORE UA new",
     .max_power_ma = 500,
-    .misc_class = true,
+    .misc_class = !APP_UAC1,                    /* UAC2 uses an IAD; UAC1 does not */
     .msos_vendor_code = MSOS_VENDOR_CODE,
     .functions = runtime_functions,
     .n_functions = 2,
@@ -197,7 +246,7 @@ void app_xud(chanend c_ep_out[], unsigned n_out, chanend c_ep_in[], unsigned n_i
         XUD_EPTYPE_ISO,                         /* Audio IN */
         XUD_EPTYPE_ISO,                         /* Feedback */
     };
-    XUD_Main(c_ep_out, n_out, c_ep_in, n_in, c_sof, types_out, types_in, XUD_SPEED_HS, XUD_PWR_BUS);
+    XUD_Main(c_ep_out, n_out, c_ep_in, n_in, c_sof, types_out, types_in, APP_UAC1 ? XUD_SPEED_FS : XUD_SPEED_HS, XUD_PWR_BUS);
 }
 
 void app_usb_buffer(chanend c_ep_out, chanend c_ep_in, chanend c_ep_fb, chanend c_sof,
@@ -216,7 +265,11 @@ void app_usb_buffer(chanend c_ep_out, chanend c_ep_in, chanend c_ep_fb, chanend 
 
 void app_endpoint0(chanend c_ep0_out, chanend c_ep0_in, chanend c_stream_ctl, unsigned dfu)
 {
+#if APP_UAC1
+    xua_uac1_function_init(&audio, &uac1_config, c_stream_ctl, buffer_mem.vol_out, buffer_mem.vol_in);
+#else
     xua_uac2_function_init(&audio, &uac2_config, c_stream_ctl, buffer_mem.vol_out, buffer_mem.vol_in);
+#endif
     xua_dfu_function_init(&dfu_runtime, "XMOS DFU", DFU_WINUSB_GUID, c_stream_ctl, dfu, false);
     xua_dfu_function_init(&dfu_mode, "XMOS DFU", DFU_WINUSB_GUID, 0, dfu, true);
 

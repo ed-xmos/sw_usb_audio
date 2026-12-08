@@ -29,6 +29,10 @@ Build configurations
     As above with the USB buffering in a single thread (one thread fewer),
     limited to 44.1-96 kHz.
 
+``1AMi2o2``
+    USB Audio Class 1.0 (full-speed), 2 in / 2 out, 44.1/48 kHz, 24-bit.
+    Shows the UAC1 function in place of the UAC2 one.
+
 ``10AMi10o10``
     10 USB channels each way at 44.1-192 kHz (1000-byte packets every
     125 us). USB channels 1-2 go to the codec; 3-10 are carried end to end
