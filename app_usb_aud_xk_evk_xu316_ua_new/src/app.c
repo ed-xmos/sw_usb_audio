@@ -31,8 +31,14 @@
 
 /* ------------------------------------------------------------ sizing */
 
-#define CHANS_OUT       (2)
-#define CHANS_IN        (2)
+/* USB channels each way. The board has one stereo DAC and ADC: USB channels
+ * 1-2 go to/come from the codec, any others are carried end to end over USB
+ * (silence to the host, discarded from the host). */
+#ifndef APP_USB_CHANS
+#define APP_USB_CHANS   (2)
+#endif
+#define CHANS_OUT       APP_USB_CHANS
+#define CHANS_IN        APP_USB_CHANS
 #if APP_SINGLE_THREAD_BUFFER
 #define MAX_RATE        (96000)     /* Single-thread buffer keeps up to 96kHz on this board */
 #else
@@ -103,6 +109,10 @@ static const xua_config_t app_config = {
     },
 };
 
+#define CHANNEL_NAMES {"Analogue 1", "Analogue 2", "Digital 3", "Digital 4", "Digital 5", \
+                       "Digital 6", "Digital 7", "Digital 8", "Digital 9", "Digital 10"}
+_Static_assert(APP_USB_CHANS <= 10, "Extend CHANNEL_NAMES");
+
 static const xua_uac2_config_t uac2_config = {
     .out = {
         .chans = CHANS_OUT,
@@ -113,7 +123,7 @@ static const xua_uac2_config_t uac2_config = {
         .volume = true,
         .interface_name = "XMOS xCORE UA new",
         .terminal_name = "XMOS xCORE UA new",
-        .channel_names = {"Analogue 1", "Analogue 2"},
+        .channel_names = CHANNEL_NAMES,
     },
     .in = {
         .chans = CHANS_IN,
@@ -123,7 +133,7 @@ static const xua_uac2_config_t uac2_config = {
         .volume = true,
         .interface_name = "XMOS xCORE UA new",
         .terminal_name = "XMOS xCORE UA new",
-        .channel_names = {"Analogue 1", "Analogue 2"},
+        .channel_names = CHANNEL_NAMES,
     },
     .min_rate = 44100,
     .max_rate = MAX_RATE,

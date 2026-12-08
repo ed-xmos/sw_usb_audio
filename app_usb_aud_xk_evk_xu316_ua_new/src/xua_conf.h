@@ -17,8 +17,11 @@
 #define XUA_XUD_TILE_NUM        (0)
 #define XUA_AUDIO_IO_TILE_NUM   (1)
 
-#define NUM_USB_CHAN_OUT        (2)
-#define NUM_USB_CHAN_IN         (2)
+#ifndef APP_USB_CHANS
+#define APP_USB_CHANS           (2)
+#endif
+#define NUM_USB_CHAN_OUT        APP_USB_CHANS
+#define NUM_USB_CHAN_IN         APP_USB_CHANS
 #define I2S_CHANS_DAC           (2)
 #define I2S_CHANS_ADC           (2)
 #define MIN_FREQ                (44100)

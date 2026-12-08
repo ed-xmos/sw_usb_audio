@@ -23,6 +23,10 @@ set(APP_COMPILER_FLAGS_2AMi2o2 ${APP_FLAGS})
 # As above with the USB buffering in a single thread, limited to 96kHz
 set(APP_COMPILER_FLAGS_2AMi2o2_lite ${APP_FLAGS} -DAPP_SINGLE_THREAD_BUFFER=1)
 
+# 10 channels each way at up to 192kHz (1000 byte packets). USB channels 1-2
+# go to the codec, 3-10 are carried end to end. High-speed only.
+set(APP_COMPILER_FLAGS_10AMi10o10 ${APP_FLAGS} -DAPP_USB_CHANS=10)
+
 set(APP_INCLUDES src)
 set(XMOS_SANDBOX_DIR ${CMAKE_CURRENT_LIST_DIR}/../..)
 

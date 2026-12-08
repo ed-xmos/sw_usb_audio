@@ -29,6 +29,12 @@ Build configurations
     As above with the USB buffering in a single thread (one thread fewer),
     limited to 44.1-96 kHz.
 
+``10AMi10o10``
+    10 USB channels each way at 44.1-192 kHz (1000-byte packets every
+    125 us). USB channels 1-2 go to the codec; 3-10 are carried end to end
+    (silence to the host, discarded from the host). High-speed only. Test with
+    ``ACTIVE=2 run_smoke.sh <card> 10 --loopback``.
+
 Building and testing
 --------------------
 
